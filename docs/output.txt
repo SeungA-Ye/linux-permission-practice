@@ -1,0 +1,190 @@
+
+### 준비: 실습 폴더
+$ sudo mkdir /srv/practice
+$ sudo chown $(whoami) /srv/practice
+$ ls -ld /srv/practice
+drwxr-xr-x 2 seunga root 4096 Jan  1 06:28 /srv/practice
+
+### 요구사항 1: 사용자 2명과 그룹 1개
+$ sudo groupadd devteam
+$ sudo useradd -m -s /bin/bash devuser
+$ sudo useradd -m -s /bin/bash guestuser
+$ sudo usermod -aG devteam devuser
+$ id devuser
+uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
+$ id guestuser
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+$ whoami
+seunga
+$ sudo su - devuser -c whoami
+devuser
+$ sudo su - guestuser -c whoami
+guestuser
+
+### 요구사항 2, 첫 번째 시도: 읽기 전용 파일은 지워질까?
+$ echo hi > readonly.txt
+$ chmod 444 readonly.txt
+$ ls -l readonly.txt
+-r--r--r-- 1 seunga seunga 3 Jan  1 06:28 readonly.txt
+$ ls -ld /srv/practice
+drwxr-xr-x 2 seunga root 4096 Jan  1 06:28 /srv/practice
+$ rm -f readonly.txt
+$ ls -l readonly.txt
+ls: cannot access 'readonly.txt': No such file or directory
+
+### 요구사항 2, 두 번째 시도: 폴더의 쓰기 권한을 빼면?
+$ echo hi > readonly.txt
+$ chmod 444 readonly.txt
+$ chmod u-w /srv/practice
+$ ls -ld /srv/practice
+dr-xr-xr-x 2 seunga root 4096 Jan  1 06:28 /srv/practice
+$ rm -f readonly.txt
+rm: cannot remove 'readonly.txt': Permission denied
+$ ls -l readonly.txt
+-r--r--r-- 1 seunga seunga 3 Jan  1 06:28 readonly.txt
+$ chmod u+w /srv/practice
+$ ls -ld /srv/practice
+drwxr-xr-x 2 seunga root 4096 Jan  1 06:28 /srv/practice
+
+### 요구사항 3: devteam만 쓰는 폴더. devuser와 guestuser는 각각 어떻게 될까?
+$ mkdir shared
+$ sudo chown root:devteam shared
+$ sudo chmod 2770 shared
+$ sudo su - devuser -c "ls -ld /srv/practice/shared"
+drwxrws--- 2 root devteam 4096 Jan  1 06:28 /srv/practice/shared
+$ sudo su - devuser -c "echo hello > /srv/practice/shared/memo.txt"
+$ sudo su - devuser -c "cat /srv/practice/shared/memo.txt"
+hello
+$ sudo su - guestuser -c "cat /srv/practice/shared/memo.txt"
+cat: /srv/practice/shared/memo.txt: Permission denied
+$ sudo su - guestuser -c "touch /srv/practice/shared/memo2.txt"
+touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
+$ sudo su - devuser -c "ls -l /srv/practice/shared"
+total 4
+-rw-rw-r-- 1 devuser devteam 6 Jan  1 06:28 memo.txt
+
+### 요구사항 4-1: 읽기 거부와 복구
+$ echo secret > read.txt
+$ chmod 000 read.txt
+$ cat read.txt
+cat: read.txt: Permission denied
+$ ls -l read.txt
+---------- 1 seunga seunga 7 Jan  1 06:28 read.txt
+$ chmod 644 read.txt
+$ cat read.txt
+secret
+
+### 요구사항 4-2: 실행 거부와 복구
+$ printf '#!/bin/bash\nwhoami\n' > run.sh
+$ chmod u+x run.sh
+$ ./run.sh; echo $?
+seunga
+0
+$ chmod u-x run.sh
+$ ./run.sh; echo $?
+bash: line 1: ./run.sh: Permission denied
+126
+$ ls -l run.sh
+-rw-r--r-- 1 seunga seunga 19 Jan  1 06:28 run.sh
+$ chmod u+x run.sh
+$ ./run.sh; echo $?
+seunga
+0
+
+### 요구사항 4-3: 폴더 진입 거부와 복구
+$ mkdir room
+$ echo in > room/in.txt
+$ chmod u-x room
+$ cd room
+bash: line 1: cd: room: Permission denied
+$ cat room/in.txt
+cat: room/in.txt: Permission denied
+$ ls -ld room
+drw-r-xr-x 2 seunga seunga 4096 Jan  1 06:28 room
+$ namei -l /srv/practice/room/in.txt
+f: /srv/practice/room/in.txt
+drwxr-xr-x root   root   /
+drwxr-xr-x root   root   srv
+drwxr-xr-x seunga root   practice
+drw-r-xr-x seunga seunga room
+                         in.txt - Permission denied
+$ chmod u+x room
+$ cat room/in.txt
+in
+$ ls -l room/in.txt
+-rw-r--r-- 1 seunga seunga 3 Jan  1 06:28 room/in.txt
+
+### 요구사항 5: 누가 실행한 프로세스인가? 남의 것을 끌 수 있을까?
+$ sleep 300 &
+$ sudo sleep 300 &
+$ ps -eo user:20,pid,comm | grep sleep
+seunga                   443 sleep
+root                     447 sleep
+$ kill $(pgrep -u root -x sleep)
+bash: line 1: kill: (447) - Operation not permitted
+$ sudo kill $(pgrep -u root -x sleep)
+$ kill 443
+
+### 보너스: 계정별 접근 범위
+--- seunga, /srv/practice
+$ ls /srv/practice
+read.txt
+readonly.txt
+room
+run.sh
+shared
+(됨)
+$ touch /srv/practice/test_seunga
+(됨)
+$ cd /srv/practice
+(됨)
+--- seunga, /srv/practice/shared
+$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+$ touch /srv/practice/shared/test_seunga
+touch: cannot touch '/srv/practice/shared/test_seunga': Permission denied
+$ cd /srv/practice/shared
+bash: line 1: cd: /srv/practice/shared: Permission denied
+--- devuser, /srv/practice
+$ ls /srv/practice
+read.txt
+readonly.txt
+room
+run.sh
+shared
+test_seunga
+(됨)
+$ touch /srv/practice/test_devuser
+touch: cannot touch '/srv/practice/test_devuser': Permission denied
+$ cd /srv/practice
+(됨)
+--- devuser, /srv/practice/shared
+$ ls /srv/practice/shared
+memo.txt
+(됨)
+$ touch /srv/practice/shared/test_devuser
+(됨)
+$ cd /srv/practice/shared
+(됨)
+--- guestuser, /srv/practice
+$ ls /srv/practice
+read.txt
+readonly.txt
+room
+run.sh
+shared
+test_seunga
+(됨)
+$ touch /srv/practice/test_guestuser
+touch: cannot touch '/srv/practice/test_guestuser': Permission denied
+$ cd /srv/practice
+(됨)
+--- guestuser, /srv/practice/shared
+$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+$ touch /srv/practice/shared/test_guestuser
+touch: cannot touch '/srv/practice/shared/test_guestuser': Permission denied
+$ cd /srv/practice/shared
+-bash: line 1: cd: /srv/practice/shared: Permission denied
+
+### 끝. 기록은 ~/output.txt 에 있습니다.
