@@ -2,11 +2,11 @@
 
 세 시도 모두 일반 계정 `seunga`로, `/srv/practice` 안에서만 했습니다.
 
-| 종류 | 오류 메시지 원문 | 확인한 원인 | 복구 명령어 |
-|---|---|---|---|
-| 읽기 거부 | `cat: read.txt: Permission denied` | 파일이 `----------`(000)라서 소유자에게 r이 없음 | `chmod 644 read.txt` |
-| 실행 거부 | `bash: line 1: ./run.sh: Permission denied` (종료 코드 126) | 파일이 `-rw-r--r--`라서 x가 없음 | `chmod u+x run.sh` |
-| 디렉토리 진입 거부 | `bash: line 1: cd: room: Permission denied` | 디렉토리가 `drw-r-xr-x`라서 소유자에게 x가 없음 | `chmod u+x room` |
+| 종류 | 오류 메시지 원문 | 확인한 원인 | 복구 명령어 | 복구 후 결과 |
+|---|---|---|---|---|
+| 읽기 거부 | `cat: read.txt: Permission denied` | 파일이 `----------`(000)라서 소유자에게 r이 없음 | `chmod 644 read.txt` | `secret` 읽힘 |
+| 실행 거부 | `bash: line 1: ./run.sh: Permission denied` (종료 코드 126) | 파일이 `-rw-r--r--`라서 x가 없음 | `chmod u+x run.sh` | `seunga` 출력, 종료 코드 0 |
+| 디렉토리 진입 거부 | `bash: line 1: cd: room: Permission denied` | 디렉토리가 `drw-r-xr-x`라서 소유자에게 x가 없음 | `chmod u+x room` | `in` 읽힘 |
 
 ## 1. 읽기 거부
 
