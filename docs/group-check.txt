@@ -1,0 +1,8 @@
+$ getent group devteam
+devteam:x:1001:devuser
+$ id -nG devuser
+devuser devteam
+$ id -nG guestuser
+guestuser
+$ ls -ld /srv/practice/shared
+drwxrws--- 2 root devteam 4096 Jan  1 06:28 /srv/practice/shared
