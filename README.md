@@ -19,6 +19,7 @@
 ## 1. 무엇을 만들었나
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
     subgraph lab["연습용 컴퓨터 (Ubuntu 22.04)"]
         subgraph team["devteam 그룹"]
@@ -61,6 +62,7 @@ flowchart TB
 ## 3. 똑같은 읽기 전용 파일인데 왜 결과가 달랐나
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
     f["📄 readonly.txt<br/>권한 444 (읽기 전용)"]
     f --> a["첫 번째 시도<br/>📁 폴더 755, 쓰기 있음"]
@@ -88,6 +90,7 @@ flowchart TB
 ## 5. 같은 Permission denied, 원인은 어떻게 찾나
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
     s["❌ Permission denied"] --> w["whoami<br/>나는 누구?"]
     w --> l["ls -l 파일"]
@@ -104,6 +107,7 @@ flowchart TB
 ## 6. 프로그램은 누구의 힘으로 움직이나
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart LR
     me["🙋 seunga"] -->|"sleep 300"| p1["프로세스<br/>주인: seunga"]
     me -->|"sudo sleep 300"| p2["프로세스<br/>주인: root"]
